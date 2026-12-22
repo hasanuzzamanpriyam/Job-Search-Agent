@@ -1,0 +1,15 @@
+{
+  "name": "Your Name",
+  "title": "Backend Software Engineer",
+  "location": "Dhaka, Bangladesh",
+  "email": "you@example.com",
+  "portfolio": "https://your-portfolio.example.com",
+  "github": "https://github.com/your-username",
+  "years_experience": 3,
+  "notice_period": "Immediate",
+  "target_roles": ["Laravel Developer", "Backend Software Engineer"],
+  "highlights": [
+    "Replace with your strongest, evidence-backed achievements.",
+    "Numbers help: response times, users served, revenue handled."
+  ]
+}

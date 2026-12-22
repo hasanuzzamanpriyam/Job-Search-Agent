@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job-Search Agent — Priyam</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Job-Search Agent</h1>
+    <p id="profile-line">Loading profile…</p>
+  </div>
+  <span class="badge">Approval-gated · you preview before anything sends</span>
+</header>
+
+<main>
+  <section class="card" id="finder">
+    <h2>1 · Find live jobs</h2>
+    <p class="muted">Searches trusted public sources — Remotive, Remote OK, Jobicy, Arbeitnow,
+      Working Nomads, We Work Remotely, Himalayas, The Muse, and company career boards; Bangladesh portals via Jooble/Bdjobs API keys, plus ready-made LinkedIn, Facebook, Bdjobs, Chakri.com and Skill.jobs searches — keeps
+      PHP/Laravel/backend roles, and scores each one against the resume below with a transparent
+      percentage breakdown. Every match gets a ready email draft. Results are cached for 6 hours
+      to respect the boards' API limits. Listings link back to their source.</p>
+    <label class="block">Your resume — upload the PDF/DOCX below and its text fills in here
+      automatically, or paste text directly (leave empty to use Priyam's saved profile)
+      <textarea id="resume-text" rows="5" placeholder="Resume text appears here after upload, or paste it…"></textarea>
+    </label>
+    <p class="muted" id="resume-status"></p>
+    <div class="row">
+      <label>Resume file to attach to emails (PDF/DOC/DOCX)
+        <input type="file" id="resume-file" accept=".pdf,.doc,.docx">
+      </label>
+      <label>Market
+        <select id="scope">
+          <option value="all">National + International</option>
+          <option value="national">National (Bangladesh)</option>
+          <option value="international">International (remote)</option>
+        </select>
+      </label>
+      <label>Minimum match %
+        <select id="min-score">
+          <option value="0">Show all</option><option value="40">40%+</option>
+          <option value="55">55%+</option><option value="70">70%+</option>
+        </select>
+      </label>
+      <label style="flex:0 1 auto"><input type="checkbox" id="eligible-only" style="width:auto">
+        Only location-eligible</label>
+      <label style="flex:0 1 auto"><input type="checkbox" id="force-refresh" style="width:auto"> Force refresh</label>
+    </div>
+    <details>
+      <summary>Email template (placeholders: {company} {role} {name} {title} {years} {matched_skills} {highlights} {score})</summary>
+      <textarea id="email-template" rows="10"></textarea>
+    </details>
+    <div class="row buttons">
+      <button id="find-btn" class="primary">Find jobs for me</button>
+    </div>
+    <p class="muted" id="find-status"></p>
+    <div id="portal-links"></div>
+    <div id="job-results"></div>
+  </section>
+
+  <section class="card" id="outbox-card">
+    <h2>Approval outbox — preview before anything sends</h2>
+    <p class="muted" id="outbox-status">Drafts you approve appear here. Nothing is emailed
+      until you preview the exact recipient, subject, body, and resume attachment, then choose
+      Send now or Schedule.</p>
+    <div id="outbox"></div>
+    <div id="preview" hidden>
+      <h3>Email preview</h3>
+      <p><strong>To:</strong> <span id="pv-to"></span><br>
+         <strong>Subject:</strong> <span id="pv-subject"></span><br>
+         <strong>Attachment:</strong> <span id="pv-attachment"></span><br>
+         <strong>Job:</strong> <span id="pv-job"></span></p>
+      <textarea id="pv-body" rows="14" readonly></textarea>
+      <div class="row buttons">
+        <button id="pv-send" class="primary">Approve &amp; send now</button>
+        <label style="flex:0 1 auto">Schedule at
+          <input type="datetime-local" id="pv-when" style="width:auto"></label>
+        <button id="pv-schedule">Approve &amp; schedule</button>
+        <button id="pv-close">Close preview</button>
+      </div>
+      <p class="muted" id="pv-result"></p>
+    </div>
+  </section>
+
+  <section class="card" id="analyzer">
+    <h2>2 · Analyze a job &amp; draft the application</h2>
+    <div class="row">
+      <label>Company <input id="company" placeholder="e.g. BDdevs Tech"></label>
+      <label>Role <input id="role" placeholder="e.g. Laravel Developer"></label>
+      <label>My expected salary / month
+        <input id="salary-amount" type="number" value="40000" min="0">
+      </label>
+      <label>My currency
+        <select id="salary-from">
+          <option selected>BDT</option><option>USD</option><option>EUR</option>
+          <option>GBP</option><option>INR</option><option>AUD</option>
+          <option>CAD</option><option>SGD</option><option>AED</option>
+        </select>
+      </label>
+      <label>Job's country currency
+        <select id="salary-to">
+          <option selected>BDT</option><option>USD</option><option>EUR</option>
+          <option>GBP</option><option>INR</option><option>AUD</option>
+          <option>CAD</option><option>SGD</option><option>AED</option>
+        </select>
+      </label>
+    </div>
+    <p class="muted" id="salary-preview"></p>
+    <label class="block">Job description
+      <textarea id="jd" rows="9" placeholder="Paste the full job description here…"></textarea>
+    </label>
+    <div class="row buttons">
+      <button id="analyze-btn" class="primary">Run agent: analyze + draft</button>
+      <button id="sample-btn">Load a sample JD</button>
+    </div>
+    <div id="analysis" hidden>
+      <div class="score-row">
+        <div class="score"><span id="score-num">–</span><small>/100</small></div>
+        <div>
+          <strong id="verdict"></strong>
+          <p id="recommendation"></p>
+          <p id="exp-line" class="muted"></p>
+        </div>
+      </div>
+      <div class="bar"><div id="score-bar"></div></div>
+      <h3>Matched skills (with your evidence)</h3>
+      <ul id="matched"></ul>
+      <h3>Gaps — not evidenced in your profile</h3>
+      <div id="gaps" class="chips"></div>
+      <div id="red-flags"></div>
+      <h3>Application draft</h3>
+      <p class="muted" id="draft-subject"></p>
+      <textarea id="draft" rows="16"></textarea>
+      <div class="row buttons">
+        <button id="copy-btn">Copy draft</button>
+        <button id="save-btn">Save to tracker as draft</button>
+        <button id="enhance-btn">Enhance with Gemini (optional)</button>
+      </div>
+      <p class="muted" id="tools-line"></p>
+    </div>
+  </section>
+
+  <section class="card" id="plan-card">
+    <h2>3 · Today's plan</h2>
+    <ol id="plan"></ol>
+    <button id="refresh-plan">Refresh plan</button>
+  </section>
+
+  <section class="card" id="tracker-card">
+    <h2>4 · Application tracker</h2>
+    <div id="tracker"></div>
+  </section>
+
+  <section class="card" id="chat-card">
+    <h2>5 · Ask the agent</h2>
+    <div id="chat-log">
+      <div class="msg agent">Ask me “find jobs for me”, “what should I do today?”, “show my tracker”, or paste a job description starting with “analyze:”.</div>
+    </div>
+    <div class="row">
+      <input id="chat-input" placeholder="What should I do today?">
+      <button id="chat-send" class="primary">Send</button>
+    </div>
+  </section>
+</main>
+
+<footer>Runs locally on your machine · profile in <code>profile.json</code> · data in <code>data/job_search.db</code></footer>
+<script src="/app.js"></script>
+</body>
+</html>
