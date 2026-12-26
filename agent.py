@@ -68,7 +68,82 @@ SKILLS = [
     ("Microservices", r"\bmicroservices?\b", 2, None),
     ("CI/CD", r"\bci\s*/\s*cd\b|\bcontinuous\s+(?:integration|deployment)\b", 1, None),
     ("Message queues", r"\brabbitmq\b|\bkafka\b|\bmessage\s+queues?\b", 1, None),
+    # --- general / non-technical skills (any profession) ---
+    ("Accounting", r"\baccounting\b|\baccounts?\b|\bbookkeeping\b|\btally\b|\bquickbooks\b", 3, None),
+    ("Finance", r"\bfinance\b|\bfinancial\b|\bbudgeting\b|\baudit\b|\btax\b|\bvat\b", 2, None),
+    ("Excel / Sheets", r"\bexcel\b|\bgoogle\s+sheets\b|\bspreadsheet", 2, None),
+    ("MS Office", r"\bms\s+office\b|\bmicrosoft\s+office\b|\bms\s+word\b|\bpowerpoint\b", 1, None),
+    ("Sales", r"\bsales\b|\bselling\b|\btarget\s+achievement\b", 3, None),
+    ("Marketing", r"\bmarketing\b|\bdigital\s+marketing\b|\bseo\b|\bsocial\s+media\b", 3, None),
+    ("Customer service", r"\bcustomer\s+(?:service|support|care)\b|\bcall\s+cent(?:er|re)\b", 3, None),
+    ("HR / Recruitment", r"\bhuman\s+resources?\b|\bhr\b|\brecruit(?:ment|ing)?\b|\bpayroll\b", 3, None),
+    ("Administration", r"\badministrat(?:ion|ive)\b|\boffice\s+management\b|\bdata\s+entry\b", 2, None),
+    ("Teaching", r"\bteaching\b|\bteacher\b|\btutor\b|\blesson\s+plan", 3, None),
+    ("Nursing / Healthcare", r"\bnursing\b|\bnurse\b|\bpatient\s+care\b|\bhospital\b|\bclinical\b|community\s+health|public\s+health|health\s+worker|tb\s+control|immunization|maternal\s+health", 3, None),
+    ("Pharmacy", r"\bpharmacy\b|\bpharmacist\b|\bdispensing\b", 3, None),
+    ("Garments / Textile", r"\bgarments?\b|\btextile\b|\bmerchandising\b|\bquality\s+control\b|\bqc\b", 3, None),
+    ("Supply chain / Logistics", r"\bsupply\s+chain\b|\blogistics\b|\bprocurement\b|\bwarehouse\b|\binventory\s+management\b", 3, None),
+    ("Banking", r"\bbanking\b|\bbank\b|\bloan\b|\bcredit\b|\bcash\s+handling\b", 2, None),
+    ("Graphic design", r"\bgraphic\s+design\b|\bphotoshop\b|\billustrator\b|\bfigma\b|\bcanva\b", 3, None),
+    ("Content writing", r"\bcontent\s+writ(?:ing|er)\b|\bcopywriting\b|\bblogging\b", 3, None),
+    ("Communication", r"\bcommunication\b|\binterpersonal\b", 1, None),
+    ("Team leadership", r"\bteam\s+lead\b|\bsupervis(?:ion|or)\b|\bleadership\b", 1, None),
+    ("Driving", r"\bdriving\s+licen[cs]e\b|\bdriver\b", 2, None),
 ]
+
+# Profession categories: title keywords drive search queries + relevance,
+# so a non-technical resume searches its own field, not software jobs.
+PROFESSIONS = [
+    ("Software / IT", r"software|developer|programmer|backend|full[\s-]?stack|web\s+developer|it\s+officer|system\s+admin",
+     ["software developer", "web developer"]),
+    ("Accounting / Finance", r"accountant|accounts?\s+(?:officer|executive|manager)|finance|auditor|bookkeeper",
+     ["accountant", "accounts officer", "finance executive"]),
+    ("Sales / Marketing", r"sales|marketing|business\s+development|brand|seo|digital\s+marketer",
+     ["sales executive", "marketing executive", "business development"]),
+    ("HR / Admin", r"human\s+resources?|\bhr\b|recruiter|admin(?:istrative)?\s+(?:officer|executive|assistant)|office\s+assistant|data\s+entry",
+     ["hr officer", "admin officer", "data entry operator"]),
+    ("Customer Service", r"customer\s+(?:service|support|care)|call\s+cent(?:er|re)|receptionist|front\s+desk",
+     ["customer service", "call center", "receptionist"]),
+    ("Teaching / Education", r"teacher|tutor|lecturer|instructor|education",
+     ["teacher", "lecturer", "tutor"]),
+    ("Healthcare", r"nurse|nursing|pharmacist|medical|healthcare|health\s+worker|community\s+health|public\s+health|tb\s+control|lab\s+technologist|physiotherap",
+     ["community health worker", "health worker", "field officer health"]),
+    ("Garments / Textile", r"garments?|textile|merchandiser|quality\s+(?:control|assurance)|production\s+(?:officer|manager)",
+     ["merchandiser", "quality control", "production officer"]),
+    ("Supply Chain / Logistics", r"supply\s+chain|logistics|procurement|warehouse|store\s+keeper|inventory",
+     ["supply chain", "logistics officer", "store keeper"]),
+    ("Banking / Finance", r"banking|bank|treasury|financial\s+(?:operations|institution)|finance\s+(?:officer|executive|manager)|liability|credit\s+officer|microfinance|ngo|field\s+officer",
+     ["finance executive", "banking officer", "business development executive"]),
+    ("Travel / Ticketing", r"reservation|ticketing|travel\s+(?:consultant|agency)|tourism|airline",
+     ["reservation officer", "ticketing executive", "travel consultant"]),
+    ("Design / Creative", r"graphic\s+design|ui\s*/\s*ux|video\s+editor|content\s+writer|copywriter",
+     ["graphic designer", "content writer", "video editor"]),
+    ("Engineering (non-IT)", r"civil\s+engineer|electrical\s+engineer|mechanical\s+engineer|site\s+engineer|sub[\s-]?assistant\s+engineer",
+     ["civil engineer", "electrical engineer", "mechanical engineer"]),
+]
+
+
+def detect_profession(text: str) -> tuple[str, list[str]]:
+    """Best-matching profession category + search terms for a resume/profile."""
+    best_name, best_terms, best_hits = "General", [], 0
+    for name, pattern, terms in PROFESSIONS:
+        hits = len(re.findall(pattern, text or "", re.IGNORECASE))
+        if hits > best_hits:
+            best_name, best_terms, best_hits = name, terms, hits
+    return best_name, best_terms
+
+
+def profile_search_terms(profile: dict) -> list[str]:
+    """Search queries for THIS user: resume profession first, never hardcoded
+    to software. Falls back to their title / top skills."""
+    if profile.get("search_terms"):
+        return profile["search_terms"]
+    text = " ".join([profile.get("title", ""), " ".join(profile_skill_evidence(profile))])
+    _name, terms = detect_profession(text)
+    if terms:
+        return terms
+    title = (profile.get("title") or "").strip()
+    return [title] if title else ["officer", "executive"]
 
 
 def _mentioned(pattern: str, text: str) -> bool:
@@ -137,14 +212,14 @@ def analyze_job(company: str, role: str, jd: str, profile: dict,
 
     # Role fit: 15 points from the title.
     role_l = role.lower()
-    if "laravel" in role_l or "php" in role_l:
-        role_pts, role_reason = 15, "title is PHP/Laravel - your core"
-    elif "backend" in role_l or "back-end" in role_l:
-        role_pts, role_reason = 13, "backend title"
-    elif "full" in role_l and "stack" in role_l:
-        role_pts, role_reason = 11, "full-stack title"
-    elif "software" in role_l or "developer" in role_l or "engineer" in role_l:
-        role_pts, role_reason = 8, "general software title"
+    prof_name, _terms = detect_profession(
+        " ".join([profile.get("title", ""), profile.get("profession", ""),
+                  " ".join(evidence_map)]))
+    prof_pattern = next((p for n, p, _t in PROFESSIONS if n == prof_name), None)
+    if prof_pattern and re.search(prof_pattern, role, re.IGNORECASE):
+        role_pts, role_reason = 15, f"title matches your field ({prof_name})"
+    elif any(w in role_l for w in ("officer", "executive", "manager", "assistant", "coordinator")):
+        role_pts, role_reason = 8, "general professional title"
     else:
         role_pts, role_reason = 4, "title outside your target roles"
     if "senior" in role_l and yours < 5:
@@ -225,19 +300,22 @@ def profile_from_resume(resume_text: str, fallback: dict) -> dict:
     email = re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", text)
     lines = [ln.strip(" -•\t") for ln in text.splitlines() if ln.strip()]
     name = lines[0] if lines and len(lines[0]) <= 40 and "@" not in lines[0] else fallback.get("name", "Candidate")
-    title = next((ln for ln in lines[:6]
-                  if re.search(r"engineer|developer", ln, re.IGNORECASE) and len(ln) <= 60),
-                 fallback.get("title", "Software Engineer"))
+    profession, terms = detect_profession(text)
+    title = next((ln for ln in lines[:8]
+                  if len(ln) <= 60 and any(re.search(p, ln, re.IGNORECASE)
+                                           for _n, p, _t in PROFESSIONS)),
+                 profession if profession != "General" else "Candidate")
     highlights = [ln for ln in lines
                   if 40 <= len(ln) <= 220 and re.search(
-                      r"built|developed|designed|integrat|improv|reduc|led|%|\bapi\b", ln, re.IGNORECASE)][:4]
+                      r"built|developed|designed|integrat|improv|reduc|led|managed|achieved|increased|handled|%|\bapi\b", ln, re.IGNORECASE)][:4]
     return {
         **fallback,
         "name": name, "title": title,
         "email": email.group(0) if email else fallback.get("email", ""),
         "years_experience": max(years) if years else fallback.get("years_experience", 0),
         "skill_evidence": evidence,
-        "highlights": highlights or fallback.get("highlights", []),
+        "profession": profession, "search_terms": terms,
+        "highlights": highlights,
         "from_resume": True,
     }
 
@@ -322,9 +400,9 @@ def draft_application(company: str, role: str, jd: str, analysis: dict,
                       template: str | None = None) -> dict:
     top_skills = [m["skill"] for m in analysis["matched"][:5]]
     skills_sentence = (
-        "My core stack - " + ", ".join(top_skills) + " - maps directly to what this role asks for."
+        "My core skills - " + ", ".join(top_skills) + " - maps directly to what this role asks for."
         if top_skills else
-        "My background is in PHP/Laravel backend development, REST APIs, and payment-gateway integrations."
+        "My experience matches the requirements described in the circular."
     )
     highlights = "\n".join(f"- {h}" for h in _pick_highlights(jd, profile))
 
@@ -603,7 +681,7 @@ def _load_cache() -> dict | None:
     return None
 
 
-def _fetch_jooble_bd() -> list[dict]:
+def _fetch_jooble_bd(terms: list[str] | None = None) -> list[dict]:
     """Jooble aggregates Bangladesh portals (incl. Bdjobs listings).
     Needs a free API key: set JOOBLE_API_KEY in .env."""
     key = os.environ.get("JOOBLE_API_KEY", "").strip()
@@ -612,9 +690,8 @@ def _fetch_jooble_bd() -> list[dict]:
     jobs = []
     # Jooble often returns nothing for location="Bangladesh" (no BD domain),
     # so also search Dhaka and keyword-only with Bangladesh in the query.
-    searches = [("laravel developer", "Dhaka"), ("php developer", "Dhaka"),
-                ("laravel developer Bangladesh", ""), ("php developer Bangladesh", ""),
-                ("backend developer", "Bangladesh")]
+    terms = terms or ["software developer"]
+    searches = [(t, "Dhaka") for t in terms[:2]] + [(t + " Bangladesh", "") for t in terms[:2]] + [(terms[0], "Bangladesh")]
     for keywords, location in searches:
         payload = json.dumps({"keywords": keywords, "location": location}).encode()
         # A key is issued for one Jooble domain; try the configured one,
@@ -649,14 +726,14 @@ def _fetch_jooble_bd() -> list[dict]:
     return jobs
 
 
-def _fetch_bdjobs_searchapi() -> list[dict]:
+def _fetch_bdjobs_searchapi(terms: list[str] | None = None) -> list[dict]:
     """Bdjobs has no public API. SearchApi offers a Bdjobs engine;
     set SEARCHAPI_API_KEY in .env to enable it."""
     key = os.environ.get("SEARCHAPI_API_KEY", "").strip()
     if not key:
         return []
     jobs = []
-    for query in ("laravel developer", "php developer"):
+    for query in (terms or ["software developer"])[:2]:
         url = ("https://www.searchapi.io/api/v1/search?engine=bdjobs_jobs&q="
                + urllib.parse.quote(query))
         req = urllib.request.Request(url, headers={
@@ -690,9 +767,8 @@ def portal_search_links(profile: dict) -> list[dict]:
     instead of scraping against their terms the agent builds ready-made
     searches for the user's stack. Click, scan, paste the JD into the
     analyzer - scoring and drafting work exactly the same."""
-    skills = profile_skill_evidence(profile)
-    keyword = "Laravel" if "Laravel" in skills else ("PHP" if "PHP" in skills else "Backend Developer")
-    q = urllib.parse.quote(keyword + " Developer")
+    keyword = profile_search_terms(profile)[0]
+    q = urllib.parse.quote(keyword)
     return [
         {"name": "LinkedIn Jobs (Bangladesh)", "region": "national",
          "url": f"https://www.linkedin.com/jobs/search/?keywords={q}&location=Bangladesh"},
@@ -716,15 +792,21 @@ def portal_search_links(profile: dict) -> list[dict]:
 def find_jobs(profile: dict, limit: int = 10, force_refresh: bool = False,
               min_score: int = 0, eligible_only: bool = False, scope: str = "all",
               template: str | None = None, expected_salary: str = "") -> dict:
-    """Fetch live listings, keep PHP/Laravel/backend-relevant ones, score each
+    """Fetch live listings, keep profession-relevant ones, score each
     against the profile, and return the best matches with source links."""
+    terms = profile_search_terms(profile)
     cache = None if force_refresh else _load_cache()
+    if cache and cache.get("terms") != terms:
+        cache = None  # cached listings were fetched for another profession
     errors = []
     if cache:
         jobs, fetched_at, from_cache = cache["jobs"], cache["fetched_at"], True
     else:
         jobs, fetched_at, from_cache = [], time.time(), False
-        for source, url, region in JOB_SOURCES:
+        sources = list(JOB_SOURCES)
+        for t in terms[:2]:
+            sources.append(("Remotive", "https://remotive.com/api/remote-jobs?search=" + urllib.parse.quote(t) + "&limit=50", "international"))
+        for source, url, region in sources:
             if scope != "all" and region != scope:
                 continue
             try:
@@ -737,7 +819,7 @@ def find_jobs(profile: dict, limit: int = 10, force_refresh: bool = False,
             for fetcher, label in ((_fetch_jooble_bd, "Jooble (BD)"),
                                    (_fetch_bdjobs_searchapi, "Bdjobs (SearchApi)")):
                 try:
-                    for job in fetcher():
+                    for job in fetcher(terms):
                         job["region"] = "national"
                         jobs.append(job)
                 except Exception as exc:
@@ -757,7 +839,7 @@ def find_jobs(profile: dict, limit: int = 10, force_refresh: bool = False,
         if jobs:
             os.makedirs(os.path.dirname(CACHE_PATH), exist_ok=True)
             with open(CACHE_PATH, "w", encoding="utf-8") as fh:
-                json.dump({"fetched_at": fetched_at, "jobs": jobs}, fh)
+                json.dump({"fetched_at": fetched_at, "jobs": jobs, "terms": terms}, fh)
         elif errors:
             raise RuntimeError(
                 "Could not reach the job boards (" + "; ".join(errors) +
@@ -770,19 +852,26 @@ def find_jobs(profile: dict, limit: int = 10, force_refresh: bool = False,
             continue
         key = (job["company"].lower(), job["title"].lower())
         head = f"{job['title']} {job['description'][:600]}"
-        title_ok = re.search(
-            r"developer|engineer|software|backend|back-end|full[\s-]?stack|php|laravel|wordpress|programmer",
-            job["title"], re.IGNORECASE)
-        if key in seen or not title_ok or not RELEVANT.search(head):
+        if key in seen:
             continue
-        seen.add(key)
         analysis = analyze_job(job["company"], job["title"], job["description"],
                                profile, location=job["location"])
-        # Generic "backend/full-stack" roles only count if the profile
-        # genuinely matches; PHP/Laravel roles always count.
-        if not re.search(r"\b(php|laravel)\b", head, re.IGNORECASE):
-            if len(analysis["matched"]) < 2 or analysis["score"] < 40:
-                continue
+        prof_name, _t = detect_profession(
+            " ".join([profile.get("title", ""), profile.get("profession", ""),
+                      " ".join(profile_skill_evidence(profile))]))
+        prof_pattern = next((p for n, p, _x in PROFESSIONS if n == prof_name), None)
+        title_in_field = bool(prof_pattern and re.search(prof_pattern, job["title"], re.IGNORECASE))
+        # A fintech's "QA Automation Engineer" mentions banking/sales in the
+        # description, but it is still a software job - title wins.
+        tech_title = re.search(r"software|developer|programmer|engineer|engineering|qa\b|devops|data\s+scientist|machine\s+learning",
+                               job["title"], re.IGNORECASE)
+        if tech_title and prof_name not in ("Software / IT", "Engineering (non-IT)"):
+            continue
+        generic = {"Communication", "Team leadership", "MS Office", "Excel / Sheets", "Git", "HTML/CSS"}
+        core_matched = [m for m in analysis["matched"] if m["skill"] not in generic]
+        if not title_in_field and (len(core_matched) < 2 or analysis["score"] < 45):
+            continue
+        seen.add(key)
         location_l = job["location"].lower()
         eligible = (not location_l) or any(h in location_l for h in ELIGIBLE_HINTS)
         if analysis["score"] < min_score or (eligible_only and not eligible):
@@ -808,6 +897,7 @@ def find_jobs(profile: dict, limit: int = 10, force_refresh: bool = False,
     return {"portal_links": portal_search_links(profile),
             "jobs": scored[:limit], "total_scanned": len(jobs),
             "relevant": len(scored), "from_cache": from_cache,
+            "profession": prof_name, "search_terms": terms,
             "fetched_at": fetched_at, "errors": errors}
 
 
@@ -829,7 +919,7 @@ def handle_message(message: str, applications: list[dict], profile: dict,
         except RuntimeError as exc:
             return {"reply": str(exc), "tools_used": tools}
         if not result["jobs"]:
-            return {"reply": "I searched the live boards but found no PHP/Laravel/backend "
+            return {"reply": "I searched the live boards but found no relevant "
                              "roles worth showing right now. Try again later - new roles "
                              "land through the day.",
                     "tools_used": tools, "jobs": []}
@@ -839,7 +929,7 @@ def handle_message(message: str, applications: list[dict], profile: dict,
             for i, j in enumerate(result["jobs"][:5], 1)
         ]
         reply = (f"I scanned {result['total_scanned']} live listings and scored the "
-                 f"{result['relevant']} PHP/Laravel/backend-relevant ones. Top matches:\n"
+                 f"{result['relevant']} relevant ones. Top matches:\n"
                  + "\n".join(lines)
                  + "\nOpen the Find Jobs panel to analyze one and draft an application. "
                    "I will not apply for you - drafts only.")

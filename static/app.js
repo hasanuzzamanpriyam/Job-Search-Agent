@@ -138,7 +138,7 @@ $("find-btn").addEventListener("click", async () => {
         "</p>"
       : "";
     $("find-status").textContent =
-      `Scanned ${result.total_scanned} live listings · ${result.relevant} PHP/Laravel/backend-relevant · ` +
+      `Scanned ${result.total_scanned} live listings · ${result.relevant} relevant to this resume (${result.profession || "your field"}) · ` +
       (result.from_cache ? "from cache (refreshes every 6 hours)" : "fresh from the job boards") +
       ` · tools: ${result.tools_used.join(" → ")}` +
       (result.errors && result.errors.length ? ` · unavailable: ${result.errors.join("; ")}` : "");

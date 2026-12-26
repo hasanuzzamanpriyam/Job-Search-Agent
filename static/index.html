@@ -19,8 +19,8 @@
   <section class="card" id="finder">
     <h2>1 · Find live jobs</h2>
     <p class="muted">Searches trusted public sources — Remotive, Remote OK, Jobicy, Arbeitnow,
-      Working Nomads, We Work Remotely, Himalayas, The Muse, and company career boards; Bangladesh portals via Jooble/Bdjobs API keys, plus ready-made LinkedIn, Facebook, Bdjobs, Chakri.com and Skill.jobs searches — keeps
-      PHP/Laravel/backend roles, and scores each one against the resume below with a transparent
+      Working Nomads, We Work Remotely, Himalayas, and company career boards; Bangladesh portals via Jooble/Bdjobs API keys, plus ready-made LinkedIn, Facebook, Bdjobs, Chakri.com and Skill.jobs searches — keeps
+      roles matching your resume's profession, and scores each one against the resume below with a transparent
       percentage breakdown. Every match gets a ready email draft. Results are cached for 6 hours
       to respect the boards' API limits. Listings link back to their source.</p>
     <label class="block">Your resume — upload the PDF/DOCX below and its text fills in here
@@ -168,5 +168,17 @@
 
 <footer>Runs locally on your machine · profile in <code>profile.json</code> · data in <code>data/job_search.db</code></footer>
 <script src="/app.js"></script>
+<script>
+// Status line label follows the uploaded resume's profession.
+new MutationObserver(() => {
+  const el = document.getElementById("find-status");
+  if (el && el.textContent.includes("PHP/Laravel/backend-relevant")) {
+    const rs = document.getElementById("resume-status").textContent;
+    const m = rs.match(/Resume loaded: [^,]+, ([^,]+),/);
+    el.textContent = el.textContent.replace("PHP/Laravel/backend-relevant",
+      "relevant to this resume" + (m ? " (" + m[1] + ")" : ""));
+  }
+}).observe(document.getElementById("find-status"), {childList: true, characterData: true, subtree: true});
+</script>
 </body>
 </html>

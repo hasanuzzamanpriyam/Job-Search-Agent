@@ -10,7 +10,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import agent
 from store import Store
 
-with open(os.path.join(os.path.dirname(__file__), "..", "profile.json"), encoding="utf-8") as fh:
+_root = os.path.join(os.path.dirname(__file__), "..")
+_profile_path = os.path.join(_root, "profile.json")
+if not os.path.exists(_profile_path):  # fresh clone: personal profile is gitignored
+    _profile_path = os.path.join(_root, "profile.example.json")
+with open(_profile_path, encoding="utf-8") as fh:
     PROFILE = json.load(fh)
 
 LARAVEL_JD = """Laravel Developer, 3+ years of PHP and Laravel. Build REST APIs,
@@ -202,3 +206,26 @@ class GmailSyncTests(unittest.TestCase):
         app = {"company": "Barikoi", "status": "Interview", "notes": ""}
         sent = [{"to": "x@y.com", "subject": "Barikoi application"}]
         self.assertIsNone(gmail_sync.match_status(app, sent, [], []))
+
+
+class NonTechnicalResumeTests(unittest.TestCase):
+    RESUME = ("Fatema Rahman\nAccounts Officer\n3 years experience in "
+              "accounting, Tally, Excel, VAT and audit.\nManaged accounts "
+              "and payroll, increased accuracy 20%.")
+
+    def test_profession_and_search_terms_from_resume(self):
+        import agent
+        p = agent.profile_from_resume(self.RESUME, {"title": "Software Engineer"})
+        self.assertEqual(p["profession"], "Accounting / Finance")
+        self.assertIn("accountant", p["search_terms"])
+        self.assertNotIn("laravel developer", p["search_terms"])
+
+    def test_accounts_job_scores_high_software_job_low(self):
+        import agent
+        p = agent.profile_from_resume(self.RESUME, {})
+        good = agent.analyze_job("ABC", "Accounts Officer",
+                                 "Accounting Tally Excel VAT", p, location="Dhaka")
+        bad = agent.analyze_job("Tech", "Laravel Developer",
+                                "PHP Laravel MySQL", p, location="Dhaka")
+        self.assertGreater(good["score"], 75)
+        self.assertLess(bad["score"], 40)
